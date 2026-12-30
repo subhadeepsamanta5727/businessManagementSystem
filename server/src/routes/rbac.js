@@ -3,7 +3,7 @@ import { z } from 'zod';
 import Role from '../models/Role.js';
 import User from '../models/User.js';
 import { PERMISSION_MODULES } from '../config/constants.js';
-import { authenticate, requirePermission } from '../middleware/auth.js';
+import { authenticate, invalidateAuthCache, requirePermission } from '../middleware/auth.js';
 import { ensureObjectId, validateBody } from '../middleware/validate.js';
 import { recordAudit } from '../services/auditService.js';
 
@@ -67,6 +67,7 @@ router.put('/roles/:id', requirePermission('rbac', 'edit'), ensureObjectId(), va
 
     // Revoke active sessions for users in this role so permission changes take immediate effect
     await User.updateMany({ role: role._id }, { $inc: { tokenVersion: 1 } });
+    invalidateAuthCache();
 
     await recordAudit({
       req,
@@ -200,6 +201,7 @@ router.put('/users/:id', requirePermission('rbac', 'edit'), ensureObjectId(), va
 
     target.tokenVersion += 1;
     await target.save();
+    invalidateAuthCache(target._id);
 
     const populated = await User.findById(target._id).populate('role', 'name isSuperAdmin');
     await recordAudit({
@@ -229,6 +231,7 @@ router.delete('/users/:id', requirePermission('rbac', 'delete'), ensureObjectId(
       }
     }
     await target.deleteOne();
+    invalidateAuthCache(target._id);
     await recordAudit({
       req,
       module: 'rbac',

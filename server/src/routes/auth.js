@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import User from '../models/User.js';
-import { authenticate, signAccessToken, signRefreshToken } from '../middleware/auth.js';
+import { authenticate, invalidateAuthCache, signAccessToken, signRefreshToken } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validate.js';
 import { recordAudit } from '../services/auditService.js';
 
@@ -143,6 +143,7 @@ router.post('/change-password', authenticate, validateBody(changePasswordSchema)
     user.passwordHash = await User.hashPassword(req.validatedBody.newPassword);
     user.tokenVersion += 1;
     await user.save();
+    invalidateAuthCache(user._id);
 
     await recordAudit({
       req,

@@ -1,5 +1,3 @@
-import { jsPDF } from 'jspdf';
-import { toJpeg } from 'html-to-image';
 import { api } from '../services/api';
 
 function getPageDimensionsMm(paperSize, sheetEl) {
@@ -31,6 +29,7 @@ export async function generatePdfFromSheets(containerEl, { filename = 'document.
   const sheets = Array.from(containerEl.querySelectorAll('.print-only-sheet'));
   if (sheets.length === 0) throw new Error('No printable sheet found');
 
+  const [{ jsPDF }, { toJpeg }] = await Promise.all([import('jspdf'), import('html-to-image')]);
   const firstSize = getPageDimensionsMm(paperSize, sheets[0]);
   const doc = new jsPDF({
     orientation: firstSize[0] > firstSize[1] ? 'landscape' : 'portrait',

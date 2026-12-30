@@ -18,6 +18,17 @@ export function signRefreshToken(user) {
   );
 }
 
+const AUTH_CACHE_TTL_MS = 25_000;
+const authCache = new Map();
+
+export function invalidateAuthCache(userId = null) {
+  if (userId) {
+    authCache.delete(String(userId));
+  } else {
+    authCache.clear();
+  }
+}
+
 export async function authenticate(req, res, next) {
   try {
     const authHeader = req.headers.authorization || '';
@@ -27,12 +38,24 @@ export async function authenticate(req, res, next) {
     }
 
     const payload = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
-    const user = await User.findById(payload.sub).populate('role');
+    const cacheKey = String(payload.sub);
+    const cached = authCache.get(cacheKey);
+    let user = cached && cached.expiresAt > Date.now() ? cached.user : null;
+
+    if (!user) {
+      user = await User.findById(payload.sub).populate('role').lean();
+      if (user) {
+        authCache.set(cacheKey, { user, expiresAt: Date.now() + AUTH_CACHE_TTL_MS });
+      }
+    }
+
     if (!user || !user.isActive || !user.role) {
+      authCache.delete(cacheKey);
       return res.status(401).json({ message: 'Account inactive or invalid' });
     }
 
     if (user.tokenVersion !== payload.tv) {
+      authCache.delete(cacheKey);
       return res.status(401).json({ message: 'Session revoked. Please sign in again.' });
     }
 

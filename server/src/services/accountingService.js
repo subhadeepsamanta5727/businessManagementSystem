@@ -5,14 +5,26 @@ import { DEFAULT_ACCOUNTS } from '../config/constants.js';
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
+let accountsEnsured = false;
+
 export async function ensureChartOfAccounts() {
-  for (const acc of DEFAULT_ACCOUNTS) {
-    await Account.updateOne(
-      { code: acc.code },
-      { $setOnInsert: acc },
-      { upsert: true }
-    );
+  if (accountsEnsured) return;
+  const count = await Account.countDocuments();
+  if (count >= DEFAULT_ACCOUNTS.length) {
+    accountsEnsured = true;
+    return;
   }
+  await Account.bulkWrite(
+    DEFAULT_ACCOUNTS.map((acc) => ({
+      updateOne: {
+        filter: { code: acc.code },
+        update: { $setOnInsert: acc },
+        upsert: true,
+      },
+    })),
+    { ordered: false }
+  );
+  accountsEnsured = true;
 }
 
 async function getAccountMap() {

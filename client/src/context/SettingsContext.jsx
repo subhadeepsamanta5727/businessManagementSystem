@@ -2,6 +2,16 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { api } from '../services/api';
 
 const SettingsContext = createContext(null);
+const PUBLIC_SETTINGS_CACHE_KEY = 'bms_public_settings_v1';
+
+function readCachedPublicSettings() {
+  try {
+    const raw = localStorage.getItem(PUBLIC_SETTINGS_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 
 const RADIUS_MAP = {
   sharp: '0.2rem',
@@ -53,18 +63,29 @@ function applyThemeToDom(siteSettings) {
 }
 
 export function SettingsProvider({ children }) {
-  const [siteSettings, setSiteSettings] = useState(null);
-  const [publicBusiness, setPublicBusiness] = useState({
-    companyName: 'My Business',
-    businessType: 'pvt_ltd',
-    currencySymbol: '₹',
-    enableGst: true,
-    enableMultiWarehouse: false,
-    enableTaxCenter: true,
-    stateCode: '27',
-    stateName: 'Maharashtra',
-  });
-  const [states, setStates] = useState([]);
+  const initialCache = readCachedPublicSettings();
+  const [siteSettings, setSiteSettings] = useState(() => initialCache?.siteSettings || null);
+  const [publicBusiness, setPublicBusiness] = useState(
+    () =>
+      initialCache?.publicBusiness || {
+        companyName: 'My Business',
+        businessType: 'pvt_ltd',
+        currencySymbol: '₹',
+        enableGst: true,
+        enableMultiWarehouse: false,
+        enableTaxCenter: true,
+        stateCode: '27',
+        stateName: 'Maharashtra',
+      }
+  );
+  const [states, setStates] = useState(() => initialCache?.states || []);
+
+  useEffect(() => {
+    if (initialCache?.siteSettings) {
+      applyThemeToDom(initialCache.siteSettings);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const refreshPublicSettings = useCallback(async () => {
     try {
@@ -75,6 +96,18 @@ export function SettingsProvider({ children }) {
       }
       if (data.publicBusiness) setPublicBusiness(data.publicBusiness);
       if (data.states) setStates(data.states);
+      try {
+        localStorage.setItem(
+          PUBLIC_SETTINGS_CACHE_KEY,
+          JSON.stringify({
+            siteSettings: data.siteSettings || null,
+            publicBusiness: data.publicBusiness || null,
+            states: data.states || [],
+          })
+        );
+      } catch {
+        // ignore quota errors
+      }
     } catch {
       // keep defaults if server not reachable yet
     }

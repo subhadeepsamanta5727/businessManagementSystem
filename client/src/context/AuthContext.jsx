@@ -2,10 +2,19 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { api, setAccessToken } from '../services/api';
 
 const AuthContext = createContext(null);
+const SESSION_HINT_KEY = 'bms_has_session';
+
+function hasSessionHint() {
+  try {
+    return localStorage.getItem(SESSION_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => hasSessionHint());
   const [loggingOut, setLoggingOut] = useState(false);
 
   const restoreSession = useCallback(async () => {
@@ -15,8 +24,18 @@ export function AuthProvider({ children }) {
         const data = await res.json();
         setAccessToken(data.accessToken);
         setUser(data.user);
+        try {
+          localStorage.setItem(SESSION_HINT_KEY, '1');
+        } catch {
+          // ignore
+        }
       } else {
         setUser(null);
+        try {
+          localStorage.removeItem(SESSION_HINT_KEY);
+        } catch {
+          // ignore
+        }
       }
     } catch {
       setUser(null);
@@ -33,6 +52,11 @@ export function AuthProvider({ children }) {
     const data = await api.post('/api/auth/login', { email, password });
     setAccessToken(data.accessToken);
     setUser(data.user);
+    try {
+      localStorage.setItem(SESSION_HINT_KEY, '1');
+    } catch {
+      // ignore
+    }
     return data.user;
   };
 
@@ -45,6 +69,11 @@ export function AuthProvider({ children }) {
         new Promise((r) => setTimeout(r, 450)),
       ]);
     } finally {
+      try {
+        localStorage.removeItem(SESSION_HINT_KEY);
+      } catch {
+        // ignore
+      }
       setAccessToken(null);
       setUser(null);
       setLoggingOut(false);

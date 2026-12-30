@@ -15,10 +15,20 @@ import { ensureDefaultWarehouse } from './stockService.js';
  * Does NOT insert demo parties, items, employees, or transactions.
  */
 export async function ensureSystemBootstrap() {
-  await ensureChartOfAccounts();
-  await ensureDefaultWarehouse();
+  await Promise.all([ensureChartOfAccounts(), ensureDefaultWarehouse()]);
 
-  let superAdminRole = await Role.findOne({ isSuperAdmin: true });
+  const [superAdminExisting, accountantExisting, salesExisting, userCount, bizCount, siteCount, tplCount] =
+    await Promise.all([
+      Role.findOne({ isSuperAdmin: true }),
+      Role.findOne({ name: 'Accountant' }),
+      Role.findOne({ name: 'Sales Staff' }),
+      User.countDocuments(),
+      BusinessSettings.countDocuments(),
+      SiteSettings.countDocuments(),
+      InvoiceTemplate.countDocuments(),
+    ]);
+
+  let superAdminRole = superAdminExisting;
   if (!superAdminRole) {
     superAdminRole = await Role.create({
       name: 'Super Admin',
@@ -29,80 +39,97 @@ export async function ensureSystemBootstrap() {
     });
   }
 
-  if (!(await Role.findOne({ name: 'Accountant' }))) {
-    await Role.create({
-      name: 'Accountant',
-      description: 'Sales, Purchases, Expenses, Payments, Payroll & Full Financial/GST Reports',
-      permissions: {
-        dashboard: { view: true },
-        sales: { view: true, create: true, edit: true, delete: false, export: true, approve: true },
-        estimates: { view: true, create: true, edit: true, delete: false, export: true },
-        creditNotes: { view: true, create: true, edit: true, delete: false, export: true },
-        purchases: { view: true, create: true, edit: true, delete: false, export: true, approve: true },
-        debitNotes: { view: true, create: true, edit: true, delete: false, export: true },
-        expenses: { view: true, create: true, edit: true, delete: false, export: true, approve: true },
-        parties: { view: true, create: true, edit: true, delete: false, export: true },
-        items: { view: true, create: false, edit: false, delete: false, export: true },
-        warehouses: { view: true, create: false, edit: false, delete: false, export: true },
-        payments: { view: true, create: true, edit: true, delete: false, export: true },
-        employees: { view: true, create: false, edit: false, delete: false, export: true },
-        salary: { view: true, create: true, edit: true, delete: false, export: true, approve: true },
-        reports: { view: true, export: true },
-        invoiceDesign: { view: true, create: false, edit: false, delete: false },
-      },
-    });
+  const tasks = [];
+
+  if (!accountantExisting) {
+    tasks.push(
+      Role.create({
+        name: 'Accountant',
+        description: 'Sales, Purchases, Expenses, Payments, Payroll & Full Financial/GST Reports',
+        permissions: {
+          dashboard: { view: true },
+          sales: { view: true, create: true, edit: true, delete: false, export: true, approve: true },
+          estimates: { view: true, create: true, edit: true, delete: false, export: true },
+          creditNotes: { view: true, create: true, edit: true, delete: false, export: true },
+          purchases: { view: true, create: true, edit: true, delete: false, export: true, approve: true },
+          debitNotes: { view: true, create: true, edit: true, delete: false, export: true },
+          expenses: { view: true, create: true, edit: true, delete: false, export: true, approve: true },
+          parties: { view: true, create: true, edit: true, delete: false, export: true },
+          items: { view: true, create: false, edit: false, delete: false, export: true },
+          warehouses: { view: true, create: false, edit: false, delete: false, export: true },
+          payments: { view: true, create: true, edit: true, delete: false, export: true },
+          employees: { view: true, create: false, edit: false, delete: false, export: true },
+          salary: { view: true, create: true, edit: true, delete: false, export: true, approve: true },
+          reports: { view: true, export: true },
+          invoiceDesign: { view: true, create: false, edit: false, delete: false },
+        },
+      })
+    );
   }
 
-  if (!(await Role.findOne({ name: 'Sales Staff' }))) {
-    await Role.create({
-      name: 'Sales Staff',
-      description: 'Create Sales Invoices, Estimates, Customers & Payment Receipts',
-      permissions: {
-        dashboard: { view: true },
-        sales: { view: true, create: true, edit: false, delete: false, export: true, approve: false },
-        estimates: { view: true, create: true, edit: true, delete: false, export: true },
-        creditNotes: { view: true, create: false, edit: false, delete: false, export: true },
-        parties: { view: true, create: true, edit: true, delete: false, export: true },
-        items: { view: true, create: false, edit: false, delete: false, export: false },
-        payments: { view: true, create: true, edit: false, delete: false, export: true },
-        invoiceDesign: { view: true, create: false, edit: false, delete: false },
-      },
-    });
+  if (!salesExisting) {
+    tasks.push(
+      Role.create({
+        name: 'Sales Staff',
+        description: 'Create Sales Invoices, Estimates, Customers & Payment Receipts',
+        permissions: {
+          dashboard: { view: true },
+          sales: { view: true, create: true, edit: false, delete: false, export: true, approve: false },
+          estimates: { view: true, create: true, edit: true, delete: false, export: true },
+          creditNotes: { view: true, create: false, edit: false, delete: false, export: true },
+          parties: { view: true, create: true, edit: true, delete: false, export: true },
+          items: { view: true, create: false, edit: false, delete: false, export: false },
+          payments: { view: true, create: true, edit: false, delete: false, export: true },
+          invoiceDesign: { view: true, create: false, edit: false, delete: false },
+        },
+      })
+    );
   }
 
-  if ((await User.countDocuments()) === 0) {
+  if (userCount === 0) {
     const email = (process.env.ADMIN_EMAIL || 'admin@ledgersheet.in').toLowerCase().trim();
     const pass = process.env.ADMIN_PASSWORD || 'Admin@123';
-    const passwordHash = await User.hashPassword(pass);
-    await User.create({
-      name: 'Admin',
-      email,
-      passwordHash,
-      role: superAdminRole._id,
-    });
+    tasks.push(
+      User.hashPassword(pass).then((passwordHash) =>
+        User.create({
+          name: 'Admin',
+          email,
+          passwordHash,
+          role: superAdminRole._id,
+        })
+      )
+    );
   }
 
-  if ((await BusinessSettings.countDocuments()) === 0) {
-    await BusinessSettings.create({
-      singletonKey: 'default',
-      companyName: 'My Business',
-      stateCode: '27',
-      stateName: 'Maharashtra',
-      enableGst: true,
-      enableMultiWarehouse: true,
-    });
+  if (bizCount === 0) {
+    tasks.push(
+      BusinessSettings.create({
+        singletonKey: 'default',
+        companyName: 'My Business',
+        stateCode: '27',
+        stateName: 'Maharashtra',
+        enableGst: true,
+        enableMultiWarehouse: true,
+      })
+    );
   }
 
-  if ((await SiteSettings.countDocuments()) === 0) {
-    await SiteSettings.create({
-      singletonKey: 'default',
-      appName: 'LedgerSheet ERP',
-      appSubtitle: 'Tally Accounting • GST • Stock',
-      sidebarItems: DEFAULT_SIDEBAR_ITEMS,
-    });
+  if (siteCount === 0) {
+    tasks.push(
+      SiteSettings.create({
+        singletonKey: 'default',
+        appName: 'LedgerSheet ERP',
+        appSubtitle: 'Tally Accounting • GST • Stock',
+        sidebarItems: DEFAULT_SIDEBAR_ITEMS,
+      })
+    );
   }
 
-  if ((await InvoiceTemplate.countDocuments()) === 0) {
-    await InvoiceTemplate.insertMany(STARTER_INVOICE_TEMPLATES);
+  if (tplCount === 0) {
+    tasks.push(InvoiceTemplate.insertMany(STARTER_INVOICE_TEMPLATES));
+  }
+
+  if (tasks.length > 0) {
+    await Promise.all(tasks);
   }
 }

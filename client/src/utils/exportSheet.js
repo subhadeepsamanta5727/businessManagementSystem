@@ -1,22 +1,27 @@
-import * as XLSX from 'xlsx';
+export async function exportRowsToSheet(rows, columnsOrFilename, filenameOrFormat = 'export', format = 'xlsx') {
+  const hasColumns = Array.isArray(columnsOrFilename);
+  const resolvedFilename = hasColumns ? filenameOrFormat : columnsOrFilename || 'export';
+  const resolvedFormat = hasColumns ? format : filenameOrFormat || 'xlsx';
 
-export function exportRowsToSheet(rows, columns, filename = 'export', format = 'xlsx') {
-  const cleanData = rows.map((row, idx) => {
-    const out = { '#': idx + 1 };
-    for (const col of columns) {
-      if (col.exportable === false) continue;
-      const val = typeof col.exportValue === 'function' ? col.exportValue(row) : row[col.key];
-      out[col.label] = val ?? '';
-    }
-    return out;
-  });
+  const cleanData = hasColumns
+    ? rows.map((row, idx) => {
+        const out = { '#': idx + 1 };
+        for (const col of columnsOrFilename) {
+          if (col.exportable === false) continue;
+          const val = typeof col.exportValue === 'function' ? col.exportValue(row) : row[col.key];
+          out[col.label] = val ?? '';
+        }
+        return out;
+      })
+    : rows;
 
+  const XLSX = await import('xlsx');
   const ws = XLSX.utils.json_to_sheet(cleanData);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-  if (format === 'csv') {
-    XLSX.writeFile(wb, `${filename}.csv`, { bookType: 'csv' });
+  if (resolvedFormat === 'csv') {
+    XLSX.writeFile(wb, `${resolvedFilename}.csv`, { bookType: 'csv' });
   } else {
-    XLSX.writeFile(wb, `${filename}.xlsx`);
+    XLSX.writeFile(wb, `${resolvedFilename}.xlsx`);
   }
 }
