@@ -6,6 +6,8 @@ import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../components/Common/Toast';
 import SheetGrid from '../components/SheetGrid/SheetGrid';
 import Modal from '../components/Common/Modal';
+import SubmitButton from '../components/Common/SubmitButton';
+import { useAsyncSubmit } from '../hooks/useAsyncSubmit';
 import { formatCurrency, formatDate } from '../utils/format';
 import { SECONDARY_UNIT_OPTIONS, UNIT_CODES, UNIT_GROUPS, UNIT_OPTIONS } from '../utils/units';
 
@@ -46,6 +48,9 @@ export default function ItemsPage() {
   const [customSecondaryUnit, setCustomSecondaryUnit] = useState(false);
   const [adjustTarget, setAdjustTarget] = useState(null);
   const [adjustForm, setAdjustForm] = useState({ type: 'adjustment_in', quantity: 1, warehouseId: '', notes: '' });
+  const [savingItem, runSaveItem] = useAsyncSubmit();
+  const [savingCategory, runSaveCategory] = useAsyncSubmit();
+  const [adjusting, runAdjust] = useAsyncSubmit();
   const [movementsModal, setMovementsModal] = useState(null);
 
   const loadItems = useCallback(async () => {
@@ -69,33 +74,35 @@ export default function ItemsPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    try {
-      const payload = {
-        ...form,
-        primaryUnit: (form.primaryUnit || 'PCS').trim().toUpperCase(),
-        secondaryUnit: (form.secondaryUnit || '').trim().toUpperCase(),
-        conversionRate: Math.max(1, Number(form.conversionRate || 1)),
-        salePrice: Number(form.salePrice || 0),
-        purchasePrice: Number(form.purchasePrice || 0),
-        mrp: Number(form.mrp || 0),
-        gstRate: Number(form.gstRate || 0),
-        taxInclusive: Boolean(form.taxInclusive),
-        openingStock: Number(form.openingStock || 0),
-        lowStockThreshold: Number(form.lowStockThreshold || 0),
-      };
-      if (editingId) {
-        await api.put(`/api/items/${editingId}`, payload);
-        pushToast('Item updated');
-      } else {
-        await api.post('/api/items', payload);
-        pushToast('Item created');
+    await runSaveItem(async () => {
+      try {
+        const payload = {
+          ...form,
+          primaryUnit: (form.primaryUnit || 'PCS').trim().toUpperCase(),
+          secondaryUnit: (form.secondaryUnit || '').trim().toUpperCase(),
+          conversionRate: Math.max(1, Number(form.conversionRate || 1)),
+          salePrice: Number(form.salePrice || 0),
+          purchasePrice: Number(form.purchasePrice || 0),
+          mrp: Number(form.mrp || 0),
+          gstRate: Number(form.gstRate || 0),
+          taxInclusive: Boolean(form.taxInclusive),
+          openingStock: Number(form.openingStock || 0),
+          lowStockThreshold: Number(form.lowStockThreshold || 0),
+        };
+        if (editingId) {
+          await api.put(`/api/items/${editingId}`, payload);
+          pushToast('Item updated');
+        } else {
+          await api.post('/api/items', payload);
+          pushToast('Item created');
+        }
+        setModalOpen(false);
+        setEditingId(null);
+        loadItems();
+      } catch (err) {
+        pushToast(err.message, 'error');
       }
-      setModalOpen(false);
-      setEditingId(null);
-      loadItems();
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
+    });
   };
 
   const handleInlineEdit = async (row, key, value) => {
@@ -112,34 +119,38 @@ export default function ItemsPage() {
     e.preventDefault();
     const clean = newCategoryName.trim();
     if (!clean) return;
-    try {
-      const res = await api.post('/api/items/categories', { name: clean });
-      const createdName = res.category?.name || clean;
-      pushToast(`Category "${createdName}" ready`);
-      setNewCategoryName('');
-      setCatModalOpen(false);
-      await loadItems();
-      if (modalOpen) {
-        setForm((p) => ({ ...p, category: createdName }));
+    await runSaveCategory(async () => {
+      try {
+        const res = await api.post('/api/items/categories', { name: clean });
+        const createdName = res.category?.name || clean;
+        pushToast(`Category "${createdName}" ready`);
+        setNewCategoryName('');
+        setCatModalOpen(false);
+        await loadItems();
+        if (modalOpen) {
+          setForm((p) => ({ ...p, category: createdName }));
+        }
+      } catch (err) {
+        pushToast(err.message, 'error');
       }
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
+    });
   };
 
   const handleAdjust = async (e) => {
     e.preventDefault();
-    try {
-      await api.post(`/api/items/${adjustTarget._id}/adjust-stock`, {
-        ...adjustForm,
-        quantity: Number(adjustForm.quantity),
-      });
-      pushToast('Stock adjusted');
-      setAdjustTarget(null);
-      loadItems();
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
+    await runAdjust(async () => {
+      try {
+        await api.post(`/api/items/${adjustTarget._id}/adjust-stock`, {
+          ...adjustForm,
+          quantity: Number(adjustForm.quantity),
+        });
+        pushToast('Stock adjusted');
+        setAdjustTarget(null);
+        loadItems();
+      } catch (err) {
+        pushToast(err.message, 'error');
+      }
+    });
   };
 
   const openMovements = async (item) => {
@@ -549,8 +560,8 @@ export default function ItemsPage() {
             </div>
           )}
           <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
-            <button type="submit" className="px-5 py-1.5 text-xs font-semibold text-white rounded cursor-pointer" style={{ backgroundColor: 'var(--color-primary)' }}>Save Item</button>
+            <button type="button" disabled={savingItem} onClick={() => setModalOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer hover:bg-slate-500/10 disabled:opacity-50" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
+            <SubmitButton loading={savingItem}>Save Item</SubmitButton>
           </div>
         </form>
       </Modal>
@@ -578,12 +589,12 @@ export default function ItemsPage() {
             ))}
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setCatModalOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer" style={{ borderColor: 'var(--color-border)' }}>
+            <button type="button" disabled={savingCategory} onClick={() => setCatModalOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer hover:bg-slate-500/10 disabled:opacity-50" style={{ borderColor: 'var(--color-border)' }}>
               Cancel
             </button>
-            <button type="submit" className="btn-primary px-4 py-1.5 text-xs font-semibold cursor-pointer">
+            <SubmitButton loading={savingCategory} className="px-4 py-1.5 text-xs">
               Save Category
-            </button>
+            </SubmitButton>
           </div>
         </form>
       </Modal>
@@ -615,8 +626,8 @@ export default function ItemsPage() {
             <input value={adjustForm.notes} onChange={(e) => setAdjustForm((p) => ({ ...p, notes: e.target.value }))} className="w-full px-2.5 py-1.5 border rounded bg-transparent" style={{ borderColor: 'var(--color-border)' }} />
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setAdjustTarget(null)} className="px-4 py-1.5 text-xs border rounded cursor-pointer" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
-            <button type="submit" className="px-4 py-1.5 text-xs font-semibold text-white rounded cursor-pointer" style={{ backgroundColor: 'var(--color-primary)' }}>Apply Adjustment</button>
+            <button type="button" disabled={adjusting} onClick={() => setAdjustTarget(null)} className="px-4 py-1.5 text-xs border rounded cursor-pointer hover:bg-slate-500/10 disabled:opacity-50" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
+            <SubmitButton loading={adjusting} loadingText="Applying..." className="px-4 py-1.5 text-xs">Apply Adjustment</SubmitButton>
           </div>
         </form>
       </Modal>

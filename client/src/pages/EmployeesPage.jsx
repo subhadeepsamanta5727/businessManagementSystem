@@ -6,6 +6,8 @@ import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../components/Common/Toast';
 import SheetGrid from '../components/SheetGrid/SheetGrid';
 import Modal from '../components/Common/Modal';
+import SubmitButton from '../components/Common/SubmitButton';
+import { useAsyncSubmit } from '../hooks/useAsyncSubmit';
 import { formatCurrency } from '../utils/format';
 
 const initialForm = {
@@ -39,6 +41,7 @@ export default function EmployeesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(initialForm);
+  const [saving, runSave] = useAsyncSubmit();
 
   const loadData = useCallback(async () => {
     try {
@@ -55,27 +58,29 @@ export default function EmployeesPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    try {
-      const payload = {
-        ...form,
-        status: form.status === 'inactive' ? 'resigned' : form.status || 'active',
-        baseSalary: Number(form.baseSalary || 0),
-        allowances: Number(form.allowances || 0),
-        defaultDeductions: Number(form.defaultDeductions || 0),
-      };
-      if (editingId) {
-        await api.put(`/api/employees/${editingId}`, payload);
-        pushToast('Employee updated');
-      } else {
-        await api.post('/api/employees', payload);
-        pushToast('Employee added');
+    await runSave(async () => {
+      try {
+        const payload = {
+          ...form,
+          status: form.status === 'inactive' ? 'resigned' : form.status || 'active',
+          baseSalary: Number(form.baseSalary || 0),
+          allowances: Number(form.allowances || 0),
+          defaultDeductions: Number(form.defaultDeductions || 0),
+        };
+        if (editingId) {
+          await api.put(`/api/employees/${editingId}`, payload);
+          pushToast('Employee updated');
+        } else {
+          await api.post('/api/employees', payload);
+          pushToast('Employee added');
+        }
+        setModalOpen(false);
+        setEditingId(null);
+        loadData();
+      } catch (err) {
+        pushToast(err.message, 'error');
       }
-      setModalOpen(false);
-      setEditingId(null);
-      loadData();
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
+    });
   };
 
   const handleStatusChange = async (emp, nextStatus) => {
@@ -277,8 +282,8 @@ export default function EmployeesPage() {
             </select>
           </div>
           <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
-            <button type="submit" className="px-5 py-1.5 text-xs font-semibold text-white rounded cursor-pointer" style={{ backgroundColor: 'var(--color-primary)' }}>Save Employee</button>
+            <button type="button" disabled={saving} onClick={() => setModalOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer hover:bg-slate-500/10 disabled:opacity-50" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
+            <SubmitButton loading={saving}>Save Employee</SubmitButton>
           </div>
         </form>
       </Modal>

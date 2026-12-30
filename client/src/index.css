@@ -77,17 +77,37 @@ body {
   background: linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 82%, #000000));
   color: #ffffff;
   border-radius: var(--radius-base);
+  cursor: pointer;
   box-shadow: 0 1px 3px color-mix(in srgb, var(--color-primary) 35%, transparent);
-  transition: transform 120ms ease, filter 150ms ease, box-shadow 150ms ease;
+  transition: transform 120ms ease, filter 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
 }
 
-.btn-primary:hover {
-  filter: brightness(1.06);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-primary) 32%, transparent);
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-0.5px);
+  box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--color-primary) 42%, transparent);
 }
 
-.btn-primary:active {
+.btn-primary:active:not(:disabled) {
   transform: translateY(1px);
+}
+
+.btn-primary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.btn-primary:disabled,
+.btn-primary[aria-busy="true"] {
+  opacity: 0.65;
+  cursor: not-allowed;
+  filter: none;
+  transform: none;
+  box-shadow: none;
+}
+
+button:disabled {
+  cursor: not-allowed;
 }
 
 /* Modern Sidebar Shell & Navigation */

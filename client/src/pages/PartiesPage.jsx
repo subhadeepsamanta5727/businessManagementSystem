@@ -6,6 +6,8 @@ import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../components/Common/Toast';
 import SheetGrid from '../components/SheetGrid/SheetGrid';
 import Modal from '../components/Common/Modal';
+import SubmitButton from '../components/Common/SubmitButton';
+import { useAsyncSubmit } from '../hooks/useAsyncSubmit';
 import { formatCurrency, formatDate, INDIAN_STATES } from '../utils/format';
 import { exportRowsToSheet } from '../utils/exportSheet';
 
@@ -40,6 +42,7 @@ export default function PartiesPage() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(initialForm);
   const [ledgerData, setLedgerData] = useState(null);
+  const [saving, runSave] = useAsyncSubmit();
 
   const loadParties = useCallback(async () => {
     try {
@@ -57,26 +60,28 @@ export default function PartiesPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    try {
-      const payload = {
-        ...form,
-        creditLimit: Number(form.creditLimit || 0),
-        creditDays: Number(form.creditDays || 0),
-        openingBalance: Number(form.openingBalance || 0),
-      };
-      if (editingId) {
-        await api.put(`/api/parties/${editingId}`, payload);
-        pushToast('Party updated');
-      } else {
-        await api.post('/api/parties', payload);
-        pushToast('Party added');
+    await runSave(async () => {
+      try {
+        const payload = {
+          ...form,
+          creditLimit: Number(form.creditLimit || 0),
+          creditDays: Number(form.creditDays || 0),
+          openingBalance: Number(form.openingBalance || 0),
+        };
+        if (editingId) {
+          await api.put(`/api/parties/${editingId}`, payload);
+          pushToast('Party updated');
+        } else {
+          await api.post('/api/parties', payload);
+          pushToast('Party added');
+        }
+        setModalOpen(false);
+        setEditingId(null);
+        loadParties();
+      } catch (err) {
+        pushToast(err.message, 'error');
       }
-      setModalOpen(false);
-      setEditingId(null);
-      loadParties();
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
+    });
   };
 
   const handleInlineEdit = async (row, key, value) => {
@@ -284,8 +289,8 @@ export default function PartiesPage() {
             <textarea rows={2} value={form.billingAddress} onChange={(e) => setForm((p) => ({ ...p, billingAddress: e.target.value }))} className="w-full px-2.5 py-1.5 border rounded bg-transparent" style={{ borderColor: 'var(--color-border)' }} />
           </div>
           <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
-            <button type="submit" className="px-5 py-1.5 text-xs font-semibold text-white rounded cursor-pointer" style={{ backgroundColor: 'var(--color-primary)' }}>Save Party</button>
+            <button type="button" disabled={saving} onClick={() => setModalOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer hover:bg-slate-500/10 disabled:opacity-50" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
+            <SubmitButton loading={saving}>Save Party</SubmitButton>
           </div>
         </form>
       </Modal>

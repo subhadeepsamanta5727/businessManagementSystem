@@ -4,7 +4,9 @@ import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Common/Toast';
 import Modal from '../components/Common/Modal';
+import SubmitButton from '../components/Common/SubmitButton';
 import SheetGrid from '../components/SheetGrid/SheetGrid';
+import { useAsyncSubmit } from '../hooks/useAsyncSubmit';
 
 export default function RbacPage({ embedded = false }) {
   const { can } = useAuth();
@@ -22,6 +24,8 @@ export default function RbacPage({ embedded = false }) {
   const [userModal, setUserModal] = useState(false);
   const [editingUserId, setEditingUserId] = useState(null);
   const [userForm, setUserForm] = useState({ name: '', email: '', phone: '', password: '', role: '', isActive: true });
+  const [savingRole, runSaveRole] = useAsyncSubmit();
+  const [savingUser, runSaveUser] = useAsyncSubmit();
 
   const loadRbac = useCallback(async () => {
     try {
@@ -57,19 +61,21 @@ export default function RbacPage({ embedded = false }) {
 
   const handleSaveRole = async (e) => {
     e.preventDefault();
-    try {
-      if (editingRoleId) {
-        await api.put(`/api/rbac/roles/${editingRoleId}`, roleForm);
-        pushToast('Role permissions updated & active sessions refreshed');
-      } else {
-        await api.post('/api/rbac/roles', roleForm);
-        pushToast('Role created');
+    await runSaveRole(async () => {
+      try {
+        if (editingRoleId) {
+          await api.put(`/api/rbac/roles/${editingRoleId}`, roleForm);
+          pushToast('Role permissions updated & active sessions refreshed');
+        } else {
+          await api.post('/api/rbac/roles', roleForm);
+          pushToast('Role created');
+        }
+        setRoleModal(false);
+        loadRbac();
+      } catch (err) {
+        pushToast(err.message, 'error');
       }
-      setRoleModal(false);
-      loadRbac();
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
+    });
   };
 
   const handleDeleteRole = async (role) => {
@@ -85,21 +91,23 @@ export default function RbacPage({ embedded = false }) {
 
   const handleSaveUser = async (e) => {
     e.preventDefault();
-    try {
-      if (editingUserId) {
-        const payload = { name: userForm.name, phone: userForm.phone, role: userForm.role, isActive: userForm.isActive };
-        if (userForm.password) payload.password = userForm.password;
-        await api.put(`/api/rbac/users/${editingUserId}`, payload);
-        pushToast('User updated');
-      } else {
-        await api.post('/api/rbac/users', userForm);
-        pushToast('User created');
+    await runSaveUser(async () => {
+      try {
+        if (editingUserId) {
+          const payload = { name: userForm.name, phone: userForm.phone, role: userForm.role, isActive: userForm.isActive };
+          if (userForm.password) payload.password = userForm.password;
+          await api.put(`/api/rbac/users/${editingUserId}`, payload);
+          pushToast('User updated');
+        } else {
+          await api.post('/api/rbac/users', userForm);
+          pushToast('User created');
+        }
+        setUserModal(false);
+        loadRbac();
+      } catch (err) {
+        pushToast(err.message, 'error');
       }
-      setUserModal(false);
-      loadRbac();
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
+    });
   };
 
   const handleDeleteUser = async (u) => {
@@ -333,8 +341,8 @@ export default function RbacPage({ embedded = false }) {
           </div>
 
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setRoleModal(false)} className="px-4 py-1.5 border rounded cursor-pointer" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
-            <button type="submit" className="px-5 py-1.5 font-semibold text-white rounded cursor-pointer" style={{ backgroundColor: 'var(--color-primary)' }}>Save Role</button>
+            <button type="button" disabled={savingRole} onClick={() => setRoleModal(false)} className="px-4 py-1.5 border rounded cursor-pointer hover:bg-slate-500/10 disabled:opacity-50" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
+            <SubmitButton loading={savingRole}>Save Role</SubmitButton>
           </div>
         </form>
       </Modal>
@@ -371,8 +379,8 @@ export default function RbacPage({ embedded = false }) {
             Account Active
           </label>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setUserModal(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
-            <button type="submit" className="px-5 py-1.5 text-xs font-semibold text-white rounded cursor-pointer" style={{ backgroundColor: 'var(--color-primary)' }}>Save User</button>
+            <button type="button" disabled={savingUser} onClick={() => setUserModal(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer hover:bg-slate-500/10 disabled:opacity-50" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
+            <SubmitButton loading={savingUser}>Save User</SubmitButton>
           </div>
         </form>
       </Modal>

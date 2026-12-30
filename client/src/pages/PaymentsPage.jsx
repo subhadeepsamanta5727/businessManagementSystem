@@ -8,7 +8,9 @@ import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../components/Common/Toast';
 import SheetGrid from '../components/SheetGrid/SheetGrid';
 import Modal from '../components/Common/Modal';
+import SubmitButton from '../components/Common/SubmitButton';
 import PaymentReceiptRenderer from '../components/Invoice/PaymentReceiptRenderer';
+import { useAsyncSubmit } from '../hooks/useAsyncSubmit';
 import { formatCurrency, formatDate, toInputDate } from '../utils/format';
 import { canNativeSharePdf, sharePdfDocument } from '../utils/pdfShare';
 
@@ -34,6 +36,7 @@ export default function PaymentsPage() {
   const receiptContainerRef = useRef(null);
   const supportsFileShare = canNativeSharePdf();
   const [includeProofInReceipt, setIncludeProofInReceipt] = useState(true);
+  const [saving, runSave] = useAsyncSubmit();
 
   const [form, setForm] = useState({
     paymentType: 'payment_in',
@@ -200,30 +203,32 @@ export default function PaymentsPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    try {
-      const allocations = Object.entries(form.allocations)
-        .filter(([, amt]) => Number(amt) > 0)
-        .map(([voucherId, amountApplied]) => ({ voucherId, amountApplied: Number(amountApplied) }));
+    await runSave(async () => {
+      try {
+        const allocations = Object.entries(form.allocations)
+          .filter(([, amt]) => Number(amt) > 0)
+          .map(([voucherId, amountApplied]) => ({ voucherId, amountApplied: Number(amountApplied) }));
 
-      const res = await api.post('/api/payments', {
-        paymentType: form.paymentType,
-        date: form.date,
-        partyId: form.partyId,
-        amount: Number(form.amount),
-        paymentMode: form.paymentMode,
-        referenceNo: form.referenceNo,
-        upiId: form.paymentMode === 'upi' ? form.upiId || defaultCompanyUpi : '',
-        proofImageDataUrl: form.proofImageDataUrl || '',
-        notes: form.notes,
-        allocations,
-      });
-      pushToast('Payment recorded & ledger updated');
-      setModalOpen(false);
-      loadData();
-      if (res?.payment) setReceiptPayment(res.payment);
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
+        const res = await api.post('/api/payments', {
+          paymentType: form.paymentType,
+          date: form.date,
+          partyId: form.partyId,
+          amount: Number(form.amount),
+          paymentMode: form.paymentMode,
+          referenceNo: form.referenceNo,
+          upiId: form.paymentMode === 'upi' ? form.upiId || defaultCompanyUpi : '',
+          proofImageDataUrl: form.proofImageDataUrl || '',
+          notes: form.notes,
+          allocations,
+        });
+        pushToast('Payment recorded & ledger updated');
+        setModalOpen(false);
+        loadData();
+        if (res?.payment) setReceiptPayment(res.payment);
+      } catch (err) {
+        pushToast(err.message, 'error');
+      }
+    });
   };
 
   const handleCancel = async (row) => {
@@ -628,12 +633,12 @@ export default function PaymentsPage() {
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer" style={{ borderColor: 'var(--color-border)' }}>
+            <button type="button" disabled={saving} onClick={() => setModalOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer hover:bg-slate-500/10 disabled:opacity-50" style={{ borderColor: 'var(--color-border)' }}>
               Cancel
             </button>
-            <button type="submit" className="btn-primary px-5 py-1.5 text-xs font-semibold cursor-pointer">
+            <SubmitButton loading={saving}>
               Save Payment &amp; Settle
-            </button>
+            </SubmitButton>
           </div>
         </form>
       </Modal>

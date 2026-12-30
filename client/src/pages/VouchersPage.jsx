@@ -7,7 +7,9 @@ import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../components/Common/Toast';
 import SheetGrid from '../components/SheetGrid/SheetGrid';
 import Modal from '../components/Common/Modal';
+import SubmitButton from '../components/Common/SubmitButton';
 import PrintModal from '../components/Invoice/PrintModal';
+import { useAsyncSubmit } from '../hooks/useAsyncSubmit';
 import { formatCurrency, formatDate, INDIAN_STATES, toInputDate } from '../utils/format';
 
 const TYPE_META = {
@@ -58,7 +60,8 @@ export default function VouchersPage({ voucherType }) {
     billingAddress: '',
   });
   const [printVoucher, setPrintVoucher] = useState(null);
-  const [saving, setSaving] = useState(false);
+  const [saving, runSaveVoucher] = useAsyncSubmit();
+  const [savingQuickParty, runSaveQuickParty] = useAsyncSubmit();
   const [showProfitBox, setShowProfitBox] = useState(true);
 
   const draftKey = `bms_draft_${voucherType}`;
@@ -210,21 +213,23 @@ export default function VouchersPage({ voucherType }) {
 
   const handleQuickPartySave = async (e) => {
     e.preventDefault();
-    try {
-      const res = await api.post('/api/parties', quickPartyForm);
-      const created = res.party;
-      setParties((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
-      setForm((prev) => ({
-        ...prev,
-        partyId: created._id,
-        placeOfSupplyCode: created.stateCode || prev.placeOfSupplyCode,
-        placeOfSupplyName: created.stateName || prev.placeOfSupplyName,
-      }));
-      setQuickPartyOpen(false);
-      pushToast(`Added party "${created.name}"`);
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
+    await runSaveQuickParty(async () => {
+      try {
+        const res = await api.post('/api/parties', quickPartyForm);
+        const created = res.party;
+        setParties((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+        setForm((prev) => ({
+          ...prev,
+          partyId: created._id,
+          placeOfSupplyCode: created.stateCode || prev.placeOfSupplyCode,
+          placeOfSupplyName: created.stateName || prev.placeOfSupplyName,
+        }));
+        setQuickPartyOpen(false);
+        pushToast(`Added party "${created.name}"`);
+      } catch (err) {
+        pushToast(err.message, 'error');
+      }
+    });
   };
 
   const itemCategories = useMemo(() => {
@@ -410,51 +415,50 @@ export default function VouchersPage({ voucherType }) {
     if (!form.partyId || validItems.length === 0) {
       return pushToast('Select a party and at least one item', 'error');
     }
-    setSaving(true);
-    try {
-      const res = await api.post('/api/vouchers', {
-        voucherType,
-        date: form.date,
-        partyId: form.partyId,
-        placeOfSupplyCode: form.placeOfSupplyCode,
-        placeOfSupplyName: form.placeOfSupplyName,
-        poNumber: form.poNumber,
-        transportType: form.transportType || '',
-        transportName: form.transportName || '',
-        transportNumber: form.transportNumber || '',
-        taxMode: 'exclusive',
-        additionalChargesLabel: form.additionalChargesLabel || 'Delivery Charges',
-        additionalCharges: Number(form.additionalCharges || 0),
-        additionalChargesGstRate: Number(form.additionalChargesGstRate || 0),
-        isReverseCharge: Boolean(form.isReverseCharge),
-        ewayBillNo: form.ewayBillNo || '',
-        receivedAmount: voucherType === 'purchase' ? Number(form.receivedAmount || 0) : 0,
-        paymentMode: form.paymentMode || 'cash',
-        notes: form.notes,
-        items: validItems.map((l) => ({
-          itemId: l.itemId,
-          serialNo: l.hasSerial ? String(l.serialNo || '').trim() : '',
-          unit: l.unit || undefined,
-          warehouseId: l.warehouseId || null,
-          qty: Number(l.qty),
-          rate: Number(l.rate),
-          discountPercent: Number(l.discountPercent || 0),
-          gstRate: Number(l.gstRate || 0),
-          taxInclusive: Boolean(l.taxInclusive),
-        })),
-      });
-      localStorage.removeItem(draftKey);
-      setModalOpen(false);
-      pushToast(`${meta.singular} saved successfully`);
-      loadData();
-      if (res?.voucher) {
-        setPrintVoucher(res.voucher);
+    await runSaveVoucher(async () => {
+      try {
+        const res = await api.post('/api/vouchers', {
+          voucherType,
+          date: form.date,
+          partyId: form.partyId,
+          placeOfSupplyCode: form.placeOfSupplyCode,
+          placeOfSupplyName: form.placeOfSupplyName,
+          poNumber: form.poNumber,
+          transportType: form.transportType || '',
+          transportName: form.transportName || '',
+          transportNumber: form.transportNumber || '',
+          taxMode: 'exclusive',
+          additionalChargesLabel: form.additionalChargesLabel || 'Delivery Charges',
+          additionalCharges: Number(form.additionalCharges || 0),
+          additionalChargesGstRate: Number(form.additionalChargesGstRate || 0),
+          isReverseCharge: Boolean(form.isReverseCharge),
+          ewayBillNo: form.ewayBillNo || '',
+          receivedAmount: voucherType === 'purchase' ? Number(form.receivedAmount || 0) : 0,
+          paymentMode: form.paymentMode || 'cash',
+          notes: form.notes,
+          items: validItems.map((l) => ({
+            itemId: l.itemId,
+            serialNo: l.hasSerial ? String(l.serialNo || '').trim() : '',
+            unit: l.unit || undefined,
+            warehouseId: l.warehouseId || null,
+            qty: Number(l.qty),
+            rate: Number(l.rate),
+            discountPercent: Number(l.discountPercent || 0),
+            gstRate: Number(l.gstRate || 0),
+            taxInclusive: Boolean(l.taxInclusive),
+          })),
+        });
+        localStorage.removeItem(draftKey);
+        setModalOpen(false);
+        pushToast(`${meta.singular} saved successfully`);
+        loadData();
+        if (res?.voucher) {
+          setPrintVoucher(res.voucher);
+        }
+      } catch (err) {
+        pushToast(err.message, 'error');
       }
-    } catch (err) {
-      pushToast(err.message, 'error');
-    } finally {
-      setSaving(false);
-    }
+    });
   };
 
   const handleConvertEstimate = async (row) => {
@@ -1332,14 +1336,13 @@ export default function VouchersPage({ voucherType }) {
             >
               Discard Draft
             </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="btn-primary inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50"
+            <SubmitButton
+              loading={saving}
+              icon={Printer}
+              className="px-5 py-2 text-xs"
             >
-              <Printer className="w-3.5 h-3.5" />
-              {saving ? 'Saving...' : `Save & Print ${meta.singular}`}
-            </button>
+              Save &amp; Print {meta.singular}
+            </SubmitButton>
           </div>
         </form>
       </Modal>
@@ -1438,12 +1441,12 @@ export default function VouchersPage({ voucherType }) {
             />
           </div>
           <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setQuickPartyOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer" style={{ borderColor: 'var(--color-border)' }}>
+            <button type="button" disabled={savingQuickParty} onClick={() => setQuickPartyOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer hover:bg-slate-500/10 disabled:opacity-50" style={{ borderColor: 'var(--color-border)' }}>
               Cancel
             </button>
-            <button type="submit" className="btn-primary px-5 py-1.5 text-xs font-semibold cursor-pointer">
+            <SubmitButton loading={savingQuickParty}>
               Save &amp; Select Party
-            </button>
+            </SubmitButton>
           </div>
         </form>
       </Modal>

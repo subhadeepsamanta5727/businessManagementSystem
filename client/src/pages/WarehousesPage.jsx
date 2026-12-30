@@ -7,6 +7,8 @@ import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../components/Common/Toast';
 import SheetGrid from '../components/SheetGrid/SheetGrid';
 import Modal from '../components/Common/Modal';
+import SubmitButton from '../components/Common/SubmitButton';
+import { useAsyncSubmit } from '../hooks/useAsyncSubmit';
 import { formatDate, toInputDate } from '../utils/format';
 
 export default function WarehousesPage() {
@@ -21,6 +23,8 @@ export default function WarehousesPage() {
   const [items, setItems] = useState([]);
   const [whModal, setWhModal] = useState(false);
   const [trModal, setTrModal] = useState(false);
+  const [savingWh, runSaveWh] = useAsyncSubmit();
+  const [transferring, runTransfer] = useAsyncSubmit();
 
   const [whForm, setWhForm] = useState({ name: '', code: '', address: '', managerName: '', phone: '', isDefault: false });
   const [trForm, setTrForm] = useState({
@@ -63,29 +67,33 @@ export default function WarehousesPage() {
 
   const handleSaveWh = async (e) => {
     e.preventDefault();
-    try {
-      await api.post('/api/warehouses', whForm);
-      pushToast('Warehouse created');
-      setWhModal(false);
-      loadData();
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
+    await runSaveWh(async () => {
+      try {
+        await api.post('/api/warehouses', whForm);
+        pushToast('Warehouse created');
+        setWhModal(false);
+        loadData();
+      } catch (err) {
+        pushToast(err.message, 'error');
+      }
+    });
   };
 
   const handleTransfer = async (e) => {
     e.preventDefault();
-    try {
-      await api.post('/api/warehouses/transfers', {
-        ...trForm,
-        items: trForm.items.filter((l) => l.itemId && Number(l.qty) > 0).map((l) => ({ itemId: l.itemId, qty: Number(l.qty) })),
-      });
-      pushToast('Stock transferred between warehouses');
-      setTrModal(false);
-      loadData();
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
+    await runTransfer(async () => {
+      try {
+        await api.post('/api/warehouses/transfers', {
+          ...trForm,
+          items: trForm.items.filter((l) => l.itemId && Number(l.qty) > 0).map((l) => ({ itemId: l.itemId, qty: Number(l.qty) })),
+        });
+        pushToast('Stock transferred between warehouses');
+        setTrModal(false);
+        loadData();
+      } catch (err) {
+        pushToast(err.message, 'error');
+      }
+    });
   };
 
   if (!multiWarehouseEnabled) {
@@ -231,8 +239,8 @@ export default function WarehousesPage() {
             Set as Default Warehouse
           </label>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setWhModal(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
-            <button type="submit" className="px-5 py-1.5 text-xs font-semibold text-white rounded cursor-pointer" style={{ backgroundColor: 'var(--color-primary)' }}>Save Warehouse</button>
+            <button type="button" disabled={savingWh} onClick={() => setWhModal(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer hover:bg-slate-500/10 disabled:opacity-50" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
+            <SubmitButton loading={savingWh}>Save Warehouse</SubmitButton>
           </div>
         </form>
       </Modal>
@@ -308,8 +316,8 @@ export default function WarehousesPage() {
             <input value={trForm.notes} onChange={(e) => setTrForm((p) => ({ ...p, notes: e.target.value }))} className="w-full px-2.5 py-1.5 border rounded bg-transparent" style={{ borderColor: 'var(--color-border)' }} />
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setTrModal(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
-            <button type="submit" className="px-5 py-1.5 text-xs font-semibold text-white rounded cursor-pointer" style={{ backgroundColor: 'var(--color-primary)' }}>Post Transfer</button>
+            <button type="button" disabled={transferring} onClick={() => setTrModal(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer hover:bg-slate-500/10 disabled:opacity-50" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
+            <SubmitButton loading={transferring} loadingText="Posting...">Post Transfer</SubmitButton>
           </div>
         </form>
       </Modal>

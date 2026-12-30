@@ -6,6 +6,8 @@ import { useSettings } from '../context/SettingsContext';
 import { useToast } from '../components/Common/Toast';
 import SheetGrid from '../components/SheetGrid/SheetGrid';
 import Modal from '../components/Common/Modal';
+import SubmitButton from '../components/Common/SubmitButton';
+import { useAsyncSubmit } from '../hooks/useAsyncSubmit';
 import { formatCurrency, formatDate, numberToIndianWords, toInputDate } from '../utils/format';
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -22,6 +24,8 @@ export default function SalaryPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [advanceModalOpen, setAdvanceModalOpen] = useState(false);
   const [payslip, setPayslip] = useState(null);
+  const [payingSalary, runPaySalary] = useAsyncSubmit();
+  const [issuingAdvance, runIssueAdvance] = useAsyncSubmit();
 
   const now = new Date();
   const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -164,47 +168,51 @@ export default function SalaryPage() {
 
   const handlePaySalary = async (e) => {
     e.preventDefault();
-    try {
-      const res = await api.post('/api/salary', {
-        ...form,
-        workingDays: Number(form.workingDays),
-        presentDays: Number(form.presentDays),
-        basicSalary: Number(form.basicSalary || 0),
-        hra: Number(form.hra || 0),
-        allowances: Number(form.allowances || 0),
-        overtime: Number(form.overtime || 0),
-        bonus: Number(form.bonus || 0),
-        pfEmployee: Number(form.pfEmployee || 0),
-        esiEmployee: Number(form.esiEmployee || 0),
-        professionalTax: Number(form.professionalTax || 0),
-        tds: Number(form.tds || 0),
-        deductions: Number(form.deductions || 0),
-        advanceRecovered: Number(form.advanceRecovered || 0),
-        employerPf: Number(form.employerPf || 0),
-        employerEsi: Number(form.employerEsi || 0),
-      });
-      pushToast('Salary processed & posted to Tally ledger');
-      setModalOpen(false);
-      loadData();
-      if (res?.salary) setPayslip(res.salary);
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
+    await runPaySalary(async () => {
+      try {
+        const res = await api.post('/api/salary', {
+          ...form,
+          workingDays: Number(form.workingDays),
+          presentDays: Number(form.presentDays),
+          basicSalary: Number(form.basicSalary || 0),
+          hra: Number(form.hra || 0),
+          allowances: Number(form.allowances || 0),
+          overtime: Number(form.overtime || 0),
+          bonus: Number(form.bonus || 0),
+          pfEmployee: Number(form.pfEmployee || 0),
+          esiEmployee: Number(form.esiEmployee || 0),
+          professionalTax: Number(form.professionalTax || 0),
+          tds: Number(form.tds || 0),
+          deductions: Number(form.deductions || 0),
+          advanceRecovered: Number(form.advanceRecovered || 0),
+          employerPf: Number(form.employerPf || 0),
+          employerEsi: Number(form.employerEsi || 0),
+        });
+        pushToast('Salary processed & posted to Tally ledger');
+        setModalOpen(false);
+        loadData();
+        if (res?.salary) setPayslip(res.salary);
+      } catch (err) {
+        pushToast(err.message, 'error');
+      }
+    });
   };
 
   const handleGiveAdvance = async (e) => {
     e.preventDefault();
-    try {
-      const res = await api.post('/api/salary/advance', {
-        ...advForm,
-        amount: Number(advForm.amount),
-      });
-      pushToast(`Advance ${res.advanceNo} recorded`);
-      setAdvanceModalOpen(false);
-      loadData();
-    } catch (err) {
-      pushToast(err.message, 'error');
-    }
+    await runIssueAdvance(async () => {
+      try {
+        const res = await api.post('/api/salary/advance', {
+          ...advForm,
+          amount: Number(advForm.amount),
+        });
+        pushToast(`Advance ${res.advanceNo} recorded`);
+        setAdvanceModalOpen(false);
+        loadData();
+      } catch (err) {
+        pushToast(err.message, 'error');
+      }
+    });
   };
 
   const handleCancel = async (row) => {
@@ -480,8 +488,8 @@ export default function SalaryPage() {
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
-            <button type="submit" className="btn-primary px-5 py-1.5 text-xs font-semibold cursor-pointer">Process &amp; Pay Salary</button>
+            <button type="button" disabled={payingSalary} onClick={() => setModalOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer hover:bg-slate-500/10 disabled:opacity-50" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
+            <SubmitButton loading={payingSalary} loadingText="Processing...">Process &amp; Pay Salary</SubmitButton>
           </div>
         </form>
       </Modal>
@@ -522,8 +530,8 @@ export default function SalaryPage() {
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setAdvanceModalOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
-            <button type="submit" className="btn-primary px-4 py-1.5 text-xs font-semibold cursor-pointer">Issue Advance</button>
+            <button type="button" disabled={issuingAdvance} onClick={() => setAdvanceModalOpen(false)} className="px-4 py-1.5 text-xs border rounded cursor-pointer hover:bg-slate-500/10 disabled:opacity-50" style={{ borderColor: 'var(--color-border)' }}>Cancel</button>
+            <SubmitButton loading={issuingAdvance} loadingText="Issuing..." className="px-4 py-1.5 text-xs">Issue Advance</SubmitButton>
           </div>
         </form>
       </Modal>
