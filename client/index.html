@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>LedgerSheet ERP</title>
+    <style>
+      .boot-splash {
+        position: relative;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        margin: 0;
+        overflow: hidden;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        background-color: #f1f5f9;
+        background-image:
+          radial-gradient(560px circle at 18% 18%, rgba(37, 99, 235, 0.14), transparent 65%),
+          radial-gradient(560px circle at 84% 84%, rgba(16, 185, 129, 0.12), transparent 65%);
+        color: #0f172a;
+      }
+      .boot-card {
+        position: relative;
+        z-index: 1;
+        width: min(320px, 88vw);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        padding: 28px 28px;
+        border-radius: 20px;
+        border: 1px solid rgba(37, 99, 235, 0.16);
+        background: #ffffff;
+        box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.18);
+      }
+      @media (prefers-color-scheme: dark) {
+        .boot-splash {
+          background-color: #020617;
+          background-image:
+            radial-gradient(560px circle at 18% 18%, rgba(37, 99, 235, 0.2), transparent 65%),
+            radial-gradient(560px circle at 84% 84%, rgba(16, 185, 129, 0.15), transparent 65%);
+          color: #f8fafc;
+        }
+        .boot-card {
+          background: #0f172a;
+          border-color: rgba(59, 130, 246, 0.25);
+        }
+      }
+      .boot-emblem {
+        position: relative;
+        width: 68px;
+        height: 68px;
+        display: grid;
+        place-items: center;
+      }
+      .boot-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 9999px;
+        background: conic-gradient(from 0deg, #2563eb, #10b981, transparent 65%);
+        animation: bootspin 1.2s linear infinite;
+      }
+      .boot-ring-inner {
+        position: absolute;
+        inset: 3px;
+        border-radius: 9999px;
+        background: inherit;
+      }
+      .boot-mask {
+        position: absolute;
+        inset: 3px;
+        border-radius: 9999px;
+        background: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        .boot-mask {
+          background: #0f172a;
+        }
+      }
+      .boot-badge {
+        position: relative;
+        z-index: 2;
+        width: 44px;
+        height: 44px;
+        border-radius: 13px;
+        background: linear-gradient(135deg, #2563eb, #10b981);
+        display: grid;
+        place-items: center;
+        color: #ffffff;
+        font-weight: 800;
+        font-size: 16px;
+      }
+      .boot-track {
+        width: 100%;
+        height: 5px;
+        border-radius: 9999px;
+        background: rgba(148, 163, 184, 0.25);
+        overflow: hidden;
+      }
+      .boot-bar {
+        width: 40%;
+        height: 100%;
+        border-radius: 9999px;
+        background: linear-gradient(90deg, #2563eb, #10b981);
+        animation: bootslide 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+      @keyframes bootspin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes bootfloat {
+        0%, 100% {
+          transform: translateY(0) scale(1);
+        }
+        50% {
+          transform: translateY(-16px) scale(1.06);
+        }
+      }
+      @keyframes bootslide {
+        0% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(270%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-ring, .boot-orb, .boot-bar {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="boot-splash" role="status" aria-label="Loading application">
+        <div class="boot-card">
+          <div class="boot-emblem">
+            <div class="boot-ring"></div>
+            <div class="boot-mask"></div>
+            <div class="boot-badge">LS</div>
+          </div>
+          <div style="text-align: center">
+            <div style="font-weight: 800; font-size: 16px; letter-spacing: -0.01em">LedgerSheet ERP</div>
+            <div style="font-size: 11px; opacity: 0.65; margin-top: 2px">Starting workspace...</div>
+          </div>
+          <div class="boot-track">
+            <div class="boot-bar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

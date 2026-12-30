@@ -1,0 +1,486 @@
+@import "tailwindcss";
+
+:root {
+  --color-primary: #2563eb;
+  --color-secondary: #0f172a;
+  --color-accent: #10b981;
+  --color-sidebar-bg: #0f172a;
+  --color-sidebar-text: #e2e8f0;
+  --color-header-bg: #ffffff;
+  --color-surface-bg: #f1f5f9;
+  --color-card-bg: #ffffff;
+  --color-text-main: #0f172a;
+  --color-text-muted: #64748b;
+  --color-border: #e2e8f0;
+  --radius-base: 0.65rem;
+  --font-base: 'Inter', system-ui, -apple-system, sans-serif;
+  --color-scrollbar-track: #f1f5f9;
+  --color-scrollbar-thumb: #cbd5e1;
+  color-scheme: light;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+}
+
+:root[data-theme="dark"] {
+  --color-header-bg: #0f172a;
+  --color-surface-bg: #020617;
+  --color-card-bg: #0f172a;
+  --color-text-main: #f8fafc;
+  --color-text-muted: #94a3b8;
+  --color-border: #1e293b;
+  --color-scrollbar-track: #0f172a;
+  --color-scrollbar-thumb: #334155;
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-base);
+  background-color: var(--color-surface-bg);
+  color: var(--color-text-main);
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Smooth modern surfaces & interactive polish */
+.erp-card {
+  background-color: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: calc(var(--radius-base) + 0.15rem);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 10px 26px -18px rgb(15 23 42 / 0.12);
+  transition: box-shadow 200ms ease, border-color 200ms ease, transform 200ms ease;
+}
+
+:root[data-theme="dark"] .erp-card {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 1px 3px rgb(0 0 0 / 0.25),
+    0 12px 28px -18px rgb(0 0 0 / 0.5);
+}
+
+.erp-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.65),
+    0 16px 34px -18px color-mix(in srgb, var(--color-primary) 28%, rgb(15 23 42 / 0.16));
+  border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border));
+}
+
+:root[data-theme="dark"] .erp-card-hover:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 18px 36px -18px color-mix(in srgb, var(--color-primary) 35%, rgb(0 0 0 / 0.65));
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 82%, #000000));
+  color: #ffffff;
+  border-radius: var(--radius-base);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-primary) 35%, transparent);
+  transition: transform 120ms ease, filter 150ms ease, box-shadow 150ms ease;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-primary) 32%, transparent);
+}
+
+.btn-primary:active {
+  transform: translateY(1px);
+}
+
+/* Modern Sidebar Shell & Navigation */
+.sidebar-shell {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-sidebar-bg) 96%, #ffffff) 0%,
+    var(--color-sidebar-bg) 45%,
+    color-mix(in srgb, var(--color-sidebar-bg) 84%, #020617) 100%
+  );
+  color: var(--color-sidebar-text);
+  border-right: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow: 4px 0 24px -12px rgb(2 6 23 / 0.35);
+}
+
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.14) transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.16);
+  border-radius: 9999px;
+}
+
+.sidebar-link-active {
+  background: linear-gradient(
+    135deg,
+    var(--color-primary),
+    color-mix(in srgb, var(--color-primary) 78%, #000000)
+  );
+  color: #ffffff;
+  box-shadow:
+    0 6px 16px -6px color-mix(in srgb, var(--color-primary) 65%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+
+/* Native <dialog> modal scroll containment & subtle entrance */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  border: 1px solid var(--color-border);
+  border-radius: calc(var(--radius-base) + 0.15rem);
+  background: var(--color-card-bg);
+  color: var(--color-text-main);
+  padding: 0;
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100dvh - 2rem);
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+@starting-style {
+  dialog:modal {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+dialog::backdrop {
+  background: rgb(2 6 23 / 0.6);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Google Sheets-style Table */
+.sheet-shell {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+  background: var(--color-card-bg);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.05);
+  overflow: hidden;
+}
+
+.sheet-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(65vh, 700px);
+  container-type: inline-size;
+  background: var(--color-card-bg);
+}
+
+.sheet-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+
+.sheet-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--color-surface-bg) 82%, var(--color-card-bg));
+  border-bottom: 2px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  font-weight: 600;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.sheet-table th.sheet-frozen,
+.sheet-table td.sheet-frozen {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 15;
+  background: var(--color-card-bg);
+}
+
+.sheet-table thead th.sheet-frozen {
+  z-index: 30;
+  background: color-mix(in srgb, var(--color-surface-bg) 82%, var(--color-card-bg));
+}
+
+.sheet-table tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--color-surface-bg) 35%, var(--color-card-bg));
+}
+
+.sheet-table tbody td {
+  border-bottom: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.sheet-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--color-primary) 7%, var(--color-card-bg));
+}
+
+.sheet-cell-active {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--color-primary) 9%, var(--color-card-bg)) !important;
+}
+
+.sheet-cell-editable:hover {
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--color-accent) 65%, transparent);
+}
+
+.studio-pane-scroll {
+  --studio-scroll-thumb: #64748b;
+  --studio-scroll-track: color-mix(in srgb, var(--color-border) 60%, transparent);
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+  scrollbar-color: var(--studio-scroll-thumb) var(--studio-scroll-track);
+}
+
+:root[data-theme="dark"] .studio-pane-scroll {
+  --studio-scroll-thumb: #64748b;
+  --studio-scroll-track: #0f172a;
+}
+
+@supports not (scrollbar-color: auto) {
+  .studio-pane-scroll {
+    scrollbar-width: auto;
+  }
+  .studio-pane-scroll::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+  }
+  .studio-pane-scroll::-webkit-scrollbar-track {
+    background: var(--studio-scroll-track);
+  }
+  .studio-pane-scroll::-webkit-scrollbar-thumb {
+    background: var(--studio-scroll-thumb);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+}
+
+/* Modern Loading Screen & Skeleton Shimmer Animations */
+@keyframes erp-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes erp-orbit-reverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes erp-float-orb {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate3d(2%, -2%, 0) scale(1.04);
+    opacity: 1;
+  }
+}
+
+@keyframes erp-float-orb-alt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.02);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(-2%, 2%, 0) scale(0.98);
+    opacity: 1;
+  }
+}
+
+@keyframes erp-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes erp-wave-bar {
+  0%,
+  100% {
+    transform: scaleY(0.42);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes erp-page-turn {
+  0% {
+    transform: rotateY(0deg);
+    opacity: 1;
+    box-shadow: 2px 4px 12px rgb(15 23 42 / 0.12);
+  }
+  45% {
+    transform: rotateY(-108deg);
+    opacity: 0.96;
+    box-shadow: 10px 6px 20px rgb(15 23 42 / 0.18);
+  }
+  75% {
+    transform: rotateY(-165deg);
+    opacity: 0.35;
+  }
+  100% {
+    transform: rotateY(-176deg);
+    opacity: 0;
+  }
+}
+
+.erp-flip-stage {
+  perspective: 750px;
+}
+
+.erp-flip-page {
+  transform-origin: left center;
+  backface-visibility: hidden;
+  animation: erp-page-turn 2.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes erp-progress-slide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(270%);
+  }
+}
+
+@keyframes erp-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.erp-orbital-ring {
+  animation: erp-orbit 1.4s linear infinite;
+}
+
+.erp-orbital-ring-reverse {
+  animation: erp-orbit-reverse 2.2s linear infinite;
+}
+
+.erp-orb-a {
+  animation: erp-float-orb 7s ease-in-out infinite;
+}
+
+.erp-orb-b {
+  animation: erp-float-orb-alt 8.5s ease-in-out infinite;
+}
+
+.erp-loader-card {
+  animation: erp-pop-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.erp-wave-bar {
+  transform-origin: bottom;
+  animation: erp-wave-bar 1.05s ease-in-out infinite;
+}
+
+.erp-progress-bar {
+  animation: erp-progress-slide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.erp-skeleton {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-border) 55%, transparent) 25%,
+    color-mix(in srgb, var(--color-border) 95%, var(--color-card-bg)) 50%,
+    color-mix(in srgb, var(--color-border) 55%, transparent) 75%
+  );
+  background-size: 200% 100%;
+  animation: erp-shimmer 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-orbital-ring,
+  .erp-orbital-ring-reverse,
+  .erp-orb-a,
+  .erp-orb-b,
+  .erp-loader-card,
+  .erp-wave-bar,
+  .erp-flip-page,
+  .erp-progress-bar,
+  .erp-skeleton {
+    animation: none;
+  }
+}
+
+/* Print styles for A4 / A5 / Thermal */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  dialog,
+  dialog:modal,
+  dialog[open],
+  .modal-print-shell,
+  .modal-print-body,
+  .print-scroll-reset {
+    position: static !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    border: none !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+  .print-reset-size,
+  .print-reset-transform {
+    transform: none !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+  }
+  .print-only-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    border: none !important;
+  }
+  .print-only-sheet thead {
+    display: table-header-group;
+  }
+  .print-only-sheet tr,
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .print-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+}
